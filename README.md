@@ -37,8 +37,13 @@ Set `CONTAINER_ENGINE=docker` or `CONTAINER_ENGINE=podman` to choose an engine.
 The script builds `containers/validation.Dockerfile`, mounts the source read-only,
 and runs formatting, Clippy, a build, unit tests and GTK GUI tests under Xvfb on a copy.
 It does not pass webcam devices into the container. Dependency downloads and
-container image builds require network access. The same script can be invoked in
-any CI environment with a working container engine.
+container image builds require network access. Cargo downloads and build
+artifacts are cached in a container volume scoped to the checkout and validation
+image; the first run is still a full build. The script prints the volume name.
+To discard the cache, remove that volume with the selected engine, for example
+`podman volume rm <volume-name>` (or `docker volume rm <volume-name>`).
+Old image versions can leave unused cache volumes behind. The same script can be
+invoked in any CI environment with a working container engine.
 
 For local development with the dependencies above and Xvfb installed:
 

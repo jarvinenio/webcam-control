@@ -1,0 +1,9 @@
+[package]
+name = "webcam-control"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+
+[dependencies]
+gtk = { package = "gtk4", version = "=0.11.5" }
+v4l = "=0.14.0"
