@@ -7,57 +7,120 @@ pub fn install_css() {
     provider.load_from_data(
         r#"
         window {
-            background: @theme_bg_color;
+            background-color: @theme_bg_color;
         }
 
         #root {
-            background: @theme_bg_color;
+            background-color: @theme_bg_color;
         }
 
-        .eyebrow {
-            color: @theme_fg_color;
-            font-size: 0.9em;
-            font-weight: bold;
+        .kicker {
+            color: alpha(@theme_fg_color, 0.58);
+            font-size: 0.78em;
+            font-weight: 500;
         }
 
         .page-title {
-            font-size: 1.6em;
-            font-weight: bold;
+            font-size: 1.85em;
+            font-weight: 500;
+        }
+
+        .header-meta {
+            color: alpha(@theme_fg_color, 0.58);
+            font-size: 0.82em;
+        }
+
+        .panel-title {
+            font-size: 1.05em;
+            font-weight: 500;
+        }
+
+        .panel-caption {
+            color: alpha(@theme_fg_color, 0.62);
+            font-size: 0.86em;
         }
 
         .muted {
-            color: alpha(@theme_fg_color, 0.65);
+            color: alpha(@theme_fg_color, 0.62);
         }
 
-        .section {
+        .surface {
             background: @theme_base_color;
-            border: 1px solid alpha(@theme_fg_color, 0.12);
-            border-radius: 12px;
-            padding: 4px;
+            border: 1px solid alpha(@theme_fg_color, 0.1);
+            border-radius: 14px;
+        }
+
+        .device-panel {
+            padding: 16px;
+        }
+
+        .device-mark {
+            color: #d7a24a;
+            font-size: 1.15em;
+            font-weight: 600;
         }
 
         .control-row {
-            min-height: 48px;
-            padding: 8px 12px;
+            min-height: 44px;
+            padding: 6px 16px;
+            border-radius: 8px;
         }
 
         .control-row + .control-row {
-            border-top: 1px solid alpha(@theme_fg_color, 0.1);
+            border-top: 1px solid alpha(@theme_fg_color, 0.08);
+        }
+
+        .control-row:hover {
+            background-color: alpha(@theme_fg_color, 0.04);
+        }
+
+        .control-name {
+            font-size: 0.96em;
+        }
+
+        .control-value {
+            min-width: 128px;
+        }
+
+        .controls-panel {
+            padding: 8px 0;
+        }
+
+        .controls-heading {
+            padding: 0 4px 8px;
+            color: alpha(@theme_fg_color, 0.62);
+            font-size: 0.82em;
+            font-weight: 500;
         }
 
         .status {
-            padding: 10px 12px;
+            padding: 10px 14px;
             border-radius: 8px;
-            background: alpha(@theme_fg_color, 0.06);
+            background-color: alpha(@theme_fg_color, 0.05);
+            font-size: 0.86em;
         }
 
         .error {
             color: @error_color;
-            background: alpha(@error_color, 0.1);
+            background-color: alpha(@error_color, 0.12);
         }
 
         .empty-state {
-            padding: 48px 24px;
+            padding: 48px 32px;
+        }
+
+        .empty-mark {
+            color: alpha(@theme_fg_color, 0.48);
+            font-size: 2em;
+        }
+
+        button.suggested-action {
+            background-color: #d7a24a;
+            color: #201a12;
+        }
+
+        button.suggested-action:hover {
+            background-color: #e2b15c;
         }
         "#,
     );
@@ -71,40 +134,60 @@ pub fn install_css() {
 }
 
 pub fn build(backend: Rc<dyn Backend>) -> gtk::Box {
-    let root = gtk::Box::new(gtk::Orientation::Vertical, 20);
+    let root = gtk::Box::new(gtk::Orientation::Vertical, 24);
     root.set_widget_name("root");
-    root.set_margin_top(24);
-    root.set_margin_bottom(24);
-    root.set_margin_start(24);
-    root.set_margin_end(24);
+    root.set_margin_top(32);
+    root.set_margin_bottom(32);
+    root.set_margin_start(32);
+    root.set_margin_end(32);
 
-    let title = gtk::Label::new(Some("Webcam Control"));
+    let header = gtk::Box::new(gtk::Orientation::Horizontal, 16);
+    header.set_vexpand(false);
+    let title_block = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let kicker = gtk::Label::new(Some("Webcam control"));
+    kicker.add_css_class("kicker");
+    kicker.set_xalign(0.0);
+    title_block.append(&kicker);
+    let title = gtk::Label::new(Some("Tune your camera"));
     title.set_widget_name("page-title");
     title.add_css_class("page-title");
     title.set_xalign(0.0);
-    root.append(&title);
+    title_block.append(&title);
+    header.append(&title_block);
+    let meta = gtk::Label::new(Some("Linux · V4L2"));
+    meta.add_css_class("header-meta");
+    meta.set_valign(gtk::Align::Center);
+    meta.set_halign(gtk::Align::End);
+    meta.set_hexpand(true);
+    header.append(&meta);
+    root.append(&header);
 
-    let subtitle = gtk::Label::new(Some(
-        "Adjust the controls exposed by your connected camera.",
-    ));
-    subtitle.add_css_class("muted");
-    subtitle.set_xalign(0.0);
-    root.append(&subtitle);
-
-    let device_section = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    device_section.add_css_class("section");
-    let device_header = gtk::Label::new(Some("Camera"));
-    device_header.add_css_class("eyebrow");
-    device_header.set_xalign(0.0);
+    let device_section = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    device_section.add_css_class("surface");
+    device_section.add_css_class("device-panel");
+    let device_header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let device_mark = gtk::Label::new(Some("◉"));
+    device_mark.add_css_class("device-mark");
+    device_header.append(&device_mark);
+    let device_title = gtk::Label::new(Some("Camera source"));
+    device_title.add_css_class("panel-title");
+    device_title.set_xalign(0.0);
+    device_header.append(&device_title);
+    let device_caption = gtk::Label::new(Some("Select the device to adjust"));
+    device_caption.add_css_class("panel-caption");
+    device_caption.set_halign(gtk::Align::End);
+    device_caption.set_hexpand(true);
+    device_header.append(&device_caption);
     device_section.append(&device_header);
 
-    let toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let devices = gtk::DropDown::from_strings(&[]);
     devices.set_widget_name("devices");
     devices.set_hexpand(true);
     devices.set_tooltip_text(Some("Select a camera"));
     let refresh = gtk::Button::from_icon_name("view-refresh-symbolic");
-    refresh.set_label("Refresh");
+    refresh.set_label("Refresh cameras");
+    refresh.add_css_class("suggested-action");
     refresh.set_tooltip_text(Some("Refresh cameras"));
     toolbar.append(&devices);
     toolbar.append(&refresh);
@@ -218,11 +301,17 @@ fn show_controls(
         status.set_text("No video device selected. Connect a webcam and refresh.");
         status.add_css_class("muted");
         status.remove_css_class("error");
-        let empty = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        empty.add_css_class("section");
+        let empty = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        empty.add_css_class("surface");
         empty.add_css_class("empty-state");
+        let mark = gtk::Label::new(Some("◌"));
+        mark.add_css_class("empty-mark");
+        mark.set_halign(gtk::Align::Center);
+        empty.append(&mark);
         let title = gtk::Label::new(Some("No camera selected"));
         title.add_css_class("page-title");
+        title.set_halign(gtk::Align::Center);
+        title.set_xalign(0.5);
         let details = gtk::Label::new(Some(
             "Connect a webcam, then use Refresh to discover available devices.",
         ));
@@ -241,20 +330,22 @@ fn show_controls(
             status.set_text(message.as_deref().unwrap_or(if controls.is_empty() {
                 "No supported controls found on this device."
             } else {
-                "Changes are applied immediately. Controls depend on your camera."
+                "Changes apply immediately. Available controls depend on the camera."
             }));
             let heading = gtk::Label::new(Some("Camera controls"));
-            heading.add_css_class("eyebrow");
+            heading.add_css_class("controls-heading");
             heading.set_xalign(0.0);
             container.append(&heading);
 
             let section = gtk::Box::new(gtk::Orientation::Vertical, 0);
-            section.add_css_class("section");
+            section.add_css_class("surface");
+            section.add_css_class("controls-panel");
             let no_controls = controls.is_empty();
             for control in controls {
                 let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
                 row.add_css_class("control-row");
                 let label = gtk::Label::new(Some(&control.name));
+                label.add_css_class("control-name");
                 label.set_xalign(0.0);
                 label.set_hexpand(true);
                 label.set_width_chars(20);
@@ -285,6 +376,7 @@ fn show_controls(
                         let spin =
                             gtk::SpinButton::with_range(*min as f64, *max as f64, *step as f64);
                         spin.set_widget_name(&format!("control-{}", control.id));
+                        spin.add_css_class("control-value");
                         spin.set_value(control.value.unwrap_or(*min) as f64);
                         spin.set_sensitive(can_edit);
                         spin.connect_value_changed(move |spin| write(spin.value() as i64));
@@ -293,6 +385,7 @@ fn show_controls(
                     Kind::Boolean => {
                         let toggle = gtk::Switch::new();
                         toggle.set_widget_name(&format!("control-{}", control.id));
+                        toggle.add_css_class("control-value");
                         toggle.set_active(control.value == Some(1));
                         toggle.set_sensitive(can_edit);
                         toggle.connect_active_notify(move |toggle| {
@@ -305,6 +398,7 @@ fn show_controls(
                             items.iter().map(|(_, name)| name.as_str()).collect();
                         let menu = gtk::DropDown::from_strings(&names);
                         menu.set_widget_name(&format!("control-{}", control.id));
+                        menu.add_css_class("control-value");
                         let selected = control
                             .value
                             .and_then(|value| items.iter().position(|(id, _)| *id == value));
